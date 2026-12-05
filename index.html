@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="조식호흡 가이드">
+    <title>조식호흡 (調息呼吸) 가이드</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #F7F6F2;
+            color: #2C3531;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .breath-orb {
+            transition: transform 0.1s linear, background-color 0.8s ease, box-shadow 0.8s ease;
+            will-change: transform;
+        }
+        .pulse-ring {
+            transition: transform 0.1s linear, opacity 0.8s ease, border-color 0.8s ease;
+            will-change: transform;
+        }
+        button:active {
+            transform: scale(0.97);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 select-none">
+
+    <main class="w-full max-w-md bg-white/90 backdrop-blur-md rounded-3xl shadow-xl border border-[#E6E3DC] p-6 sm:p-8 flex flex-col items-center">
+        
+        <!-- Header -->
+        <header class="text-center mb-6">
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-medium tracking-wider bg-[#EEF2EF] text-[#4A6B5D] mb-2">
+                세(細) · 심(深) · 장(長) · 균(均)
+            </span>
+            <h1 class="text-2xl font-bold tracking-tight text-[#232D29]">조식호흡 가이드</h1>
+            <p class="text-xs sm:text-sm text-[#64706B] mt-1">소리가 들리지 않을 만큼 가늘고 고르게 숨을 이어갑니다</p>
+        </header>
+
+        <!-- Breathing Visualizer Circle -->
+        <div class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center my-2">
+            <!-- Outer Guide Ring -->
+            <div class="absolute inset-2 rounded-full border border-dashed border-[#D3D8D5]"></div>
+            
+            <!-- Dynamic Pulse Ring -->
+            <div id="pulseRing" class="pulse-ring absolute w-40 h-40 rounded-full border-2 border-[#7FA393]/40 scale-100 opacity-50"></div>
+
+            <!-- Main Breath Orb -->
+            <div id="breathOrb" class="breath-orb relative w-36 h-36 rounded-full bg-gradient-to-br from-[#8EB2A2] to-[#688E7E] shadow-lg flex flex-col items-center justify-center text-white">
+                <span id="phaseLabel" class="text-lg sm:text-xl font-semibold tracking-wide">준비</span>
+                <span id="timerDisplay" class="text-3xl sm:text-4xl font-light tabular-nums mt-0.5">3.0</span>
+                <span id="subCue" class="text-[11px] opacity-90 mt-1 font-light">시작을 눌러주세요</span>
+            </div>
+        </div>
+
+        <!-- Beat Indicator Dots -->
+        <div id="beatDots" class="flex items-center justify-center gap-2 my-3 h-4">
+            <!-- Dots injected dynamically -->
+        </div>
+
+        <!-- Mindful Guidance Tip -->
+        <div class="w-full bg-[#F7F6F2] rounded-2xl px-4 py-3 text-center mb-6 border border-[#ECE9E1]">
+            <p id="guidanceText" class="text-xs sm:text-sm text-[#4D5954] leading-relaxed">
+                어깨와 턱의 힘을 풀고, 코끝을 스치는 미세한 숨결에 주의를 둡니다.
+            </p>
+        </div>
+
+        <!-- Session Stats -->
+        <div class="w-full grid grid-cols-2 gap-3 mb-6 text-center">
+            <div class="bg-[#FAF9F6] rounded-xl py-2.5 px-3 border border-[#EFECE6]">
+                <div class="text-[11px] text-[#7A8580]">호흡 순환</div>
+                <div class="text-base font-semibold text-[#2C3531] tabular-nums mt-0.5">
+                    <span id="cycleCount">0</span><span id="totalCyclesText" class="text-xs font-normal text-[#7A8580]"> / 10회</span>
+                </div>
+            </div>
+            <div class="bg-[#FAF9F6] rounded-xl py-2.5 px-3 border border-[#EFECE6]">
+                <div class="text-[11px] text-[#7A8580]">남은 시간</div>
+                <div id="remainingTime" class="text-base font-semibold text-[#2C3531] tabular-nums mt-0.5">01:00</div>
+            </div>
+        </div>
+
+        <!-- Primary Controls -->
+        <div class="w-full flex items-center gap-2.5 mb-6">
+            <button id="toggleBtn" type="button" class="flex-1 py-3.5 px-5 rounded-2xl bg-[#4A6B5D] hover:bg-[#3D594D] text-white font-medium text-sm sm:text-base shadow-sm transition-colors cursor-pointer">
+                시작하기
+            </button>
+            <button id="resetBtn" type="button" class="py-3.5 px-4 rounded-2xl bg-[#EEF1EF] hover:bg-[#E2E7E4] text-[#4A5752] font-medium text-sm transition-colors cursor-pointer" title="초기화">
+                초기화
+            </button>
+            <button id="soundBtn" type="button" class="py-3.5 px-4 rounded-2xl bg-[#EEF1EF] hover:bg-[#E2E7E4] text-[#4A5752] font-medium text-sm transition-colors flex items-center gap-1.5 cursor-pointer" aria-pressed="true" title="소리 안내 켜기/끄기">
+                <span id="soundIcon">🔔</span>
+                <span class="hidden sm:inline text-xs" id="soundLabel">소리 켜짐</span>
+            </button>
+        </div>
+
+        <!-- Settings: Pace & Duration -->
+        <div class="w-full pt-5 border-t border-[#ECE9E1] space-y-4">
+            <!-- Pace Selector -->
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-[#5C6863]">호흡 박자 (흡기/호기)</span>
+                <div class="flex gap-1.5" id="paceGroup">
+                    <button type="button" data-pace="3" class="pace-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-[#4A6B5D] text-white cursor-pointer">3초</button>
+                    <button type="button" data-pace="4" class="pace-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-[#F2F1EC] text-[#5C6863] hover:bg-[#E6E4DD] cursor-pointer">4초</button>
+                    <button type="button" data-pace="5" class="pace-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-[#F2F1EC] text-[#5C6863] hover:bg-[#E6E4DD] cursor-pointer">5초</button>
+                    <button type="button" data-pace="6" class="pace-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-[#F2F1EC] text-[#5C6863] hover:bg-[#E6E4DD] cursor-pointer">6초</button>
+                </div>
+            </div>
+
+            <!-- Duration Selector -->
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-[#5C6863]">수련 시간</span>
+                <div class="flex gap-1.5" id="durationGroup">
+                    <button type="button" data-duration="60" class="dur-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-[#4A6B5D] text-white cursor-pointer">1분</button>
+                    <button type="button" data-duration="180" class="dur-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-[#F2F1EC] text-[#5C6863] hover:bg-[#E6E4DD] cursor-pointer">3분</button>
+                    <button type="button" data-duration="300" class="dur-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-[#F2F1EC] text-[#5C6863] hover:bg-[#E6E4DD] cursor-pointer">5분</button>
+                    <button type="button" data-duration="0" class="dur-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-[#F2F1EC] text-[#5C6863] hover:bg-[#E6E4DD] cursor-pointer">연속</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Background Audio Info -->
+        <p class="text-[11px] text-[#8A948F] text-center mt-5 leading-snug">
+            화면이 꺼져도 소리가 이어지도록 오디오 트랙이 자동 생성됩니다.<br>
+            (아이폰 사용 시 좌측 측면 무음 스위치를 해제해 주세요)
+        </p>
+
+        <!-- Hidden Native HTML5 Audio Player for iOS Lock-Screen Playback -->
+        <audio id="bgAudioPlayer" playsinline preload="auto" class="hidden"></audio>
+    </main>
+
+    <script>
+        const state = {
+            isRunning: false,
+            isPaused: false,
+            paceSeconds: 3,
+            durationSeconds: 60,
+            soundEnabled: true,
+            elapsedMs: 0,
+            lastFrameTime: 0,
+            currentBlobUrl: null,
+            rafId: null
+        };
+
+        const dom = {
+            breathOrb: document.getElementById('breathOrb'),
+            pulseRing: document.getElementById('pulseRing'),
+            phaseLabel: document.getElementById('phaseLabel'),
+            timerDisplay: document.getElementById('timerDisplay'),
+            subCue: document.getElementById('subCue'),
+            beatDots: document.getElementById('beatDots'),
+            guidanceText: document.getElementById('guidanceText'),
+            cycleCount: document.getElementById('cycleCount'),
+            totalCyclesText: document.getElementById('totalCyclesText'),
+            remainingTime: document.getElementById('remainingTime'),
+            toggleBtn: document.getElementById('toggleBtn'),
+            resetBtn: document.getElementById('resetBtn'),
+            soundBtn: document.getElementById('soundBtn'),
+            soundIcon: document.getElementById('soundIcon'),
+            soundLabel: document.getElementById('soundLabel'),
+            paceBtns: document.querySelectorAll('.pace-btn'),
+            durBtns: document.querySelectorAll('.dur-btn'),
+            bgAudioPlayer: document.getElementById('bgAudioPlayer')
+        };
+
+        const guidanceTips = {
+            ready: "어깨와 턱의 힘을 풀고, 코끝을 스치는 미세한 숨결에 주의를 둡니다.",
+            inhale: "소리가 나지 않게 명주실처럼 가늘고 고르게 숨을 들이마십니다.",
+            exhale: "멈춤 없이 부드럽게 이어서 몸의 긴장과 함께 가늘게 내쉽니다.",
+            paused: "잠시 멈춤 상태입니다. 편안하게 호흡을 고른 뒤 이어가세요.",
+            complete: "조식호흡 수련을 마쳤습니다. 고요해진 몸과 마음의 감각을 느껴보세요."
+        };
+
+        function formatTime(sec) {
+            const s = Math.max(0, Math.ceil(sec));
+            const mins = Math.floor(s / 60);
+            const secs = s % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function renderBeatDots() {
+            dom.beatDots.innerHTML = '';
+            for (let i = 0; i < state.paceSeconds; i++) {
+                const dot = document.createElement('span');
+                dot.className = 'w-2 h-2 rounded-full bg-[#D8DDD9] transition-all duration-300';
+                dom.beatDots.appendChild(dot);
+            }
+        }
+
+        function updateBeatDots(activeIndex, isInhale) {
+            const dots = dom.beatDots.children;
+            const activeColor = isInhale ? 'bg-[#5B8271]' : 'bg-[#C49A6C]';
+            for (let i = 0; i < dots.length; i++) {
+                dots[i].className = i <= activeIndex
+                    ? `w-2.5 h-2.5 rounded-full ${activeColor} scale-110 transition-all duration-200`
+                    : 'w-2 h-2 rounded-full bg-[#D8DDD9] transition-all duration-200';
+            }
+        }
+
+        function applyPhaseTheme(phase) {
+            if (phase === 'inhale') {
+                dom.breathOrb.style.background = 'linear-gradient(135deg, #8EB2A2 0%, #5B8271 100%)';
+                dom.breathOrb.style.boxShadow = '0 14px 32px -6px rgba(91, 130, 113, 0.42)';
+                dom.pulseRing.style.borderColor = 'rgba(91, 130, 113, 0.45)';
+            } else if (phase === 'exhale') {
+                dom.breathOrb.style.background = 'linear-gradient(135deg, #D8B994 0%, #B88E5E 100%)';
+                dom.breathOrb.style.boxShadow = '0 10px 24px -6px rgba(184, 142, 94, 0.35)';
+                dom.pulseRing.style.borderColor = 'rgba(184, 142, 94, 0.4)';
+            } else {
+                dom.breathOrb.style.background = 'linear-gradient(135deg, #8EB2A2 0%, #688E7E 100%)';
+                dom.breathOrb.style.boxShadow = '0 10px 25px -5px rgba(104, 142, 126, 0.3)';
+                dom.pulseRing.style.borderColor = 'rgba(127, 163, 147, 0.35)';
+            }
+        }
+
+        function updateStatsDisplay() {
+            const cycleDuration = state.paceSeconds * 2;
+            const completedCycles = Math.floor((state.elapsedMs / 1000) / cycleDuration);
+            dom.cycleCount.textContent = completedCycles;
+
+            if (state.durationSeconds > 0) {
+                const totalCycles = Math.floor(state.durationSeconds / cycleDuration);
+                dom.totalCyclesText.textContent = ` / ${totalCycles}회`;
+                const rem = Math.max(0, state.durationSeconds - (state.elapsedMs / 1000));
+                dom.remainingTime.textContent = formatTime(rem);
+            } else {
+                dom.totalCyclesText.textContent = '회 (연속)';
+                dom.remainingTime.textContent = formatTime(state.elapsedMs / 1000);
+            }
+        }
+
+        /**
+         * Pre-renders the entire breathing session audio into a mono 16-bit PCM WAV file.
+         * Playing this via a standard <audio> tag allows iOS Safari to continue playback
+         * uninterrupted even when the user locks the screen.
+         */
+        function generateSessionWavBlob(paceSec, totalSec) {
+            const sampleRate = 16000;
+            const effectiveDuration = totalSec > 0 ? totalSec : 1200; // 20 mins for continuous mode
+            const totalSamples = Math.floor(sampleRate * effectiveDuration);
+            const buffer = new ArrayBuffer(44 + totalSamples * 2);
+            const view = new DataView(buffer);
+
+            function writeString(offset, str) {
+                for (let i = 0; i < str.length; i++) {
+                    view.setUint8(offset + i, str.charCodeAt(i));
+                }
+            }
+
+            // RIFF WAV Header
+            writeString(0, 'RIFF');
+            view.setUint32(4, 36 + totalSamples * 2, true);
+            writeString(8, 'WAVE');
+            writeString(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true); // PCM
+            view.setUint16(22, 1, true); // Mono
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeString(36, 'data');
+            view.setUint32(40, totalSamples * 2, true);
+
+            const samples = new Int16Array(buffer, 44, totalSamples);
+            const chimeDur = Math.min(1.6, paceSec * 0.75);
+            const chimeSamples = Math.floor(sampleRate * chimeDur);
+
+            function synthesizeChime(isInhale) {
+                const arr = new Float32Array(chimeSamples);
+                const f1 = isInhale ? 528 : 396;
+                const f2 = isInhale ? 792 : 594;
+                for (let i = 0; i < chimeSamples; i++) {
+                    const t = i / sampleRate;
+                    // Smooth attack & exponential decay
+                    const env = t < 0.04 ? (t / 0.04) : Math.exp(-(t - 0.04) * 2.6);
+                    const wave = (Math.sin(2 * Math.PI * f1 * t) * 0.65 +
+                                  Math.sin(2 * Math.PI * f2 * t) * 0.25 +
+                                  Math.sin(2 * Math.PI * (f1 * 2) * t) * 0.10);
+                    arr[i] = wave * env * 0.42;
+                }
+                return arr;
+            }
+
+            const inhaleChime = synthesizeChime(true);
+            const exhaleChime = synthesizeChime(false);
+
+            const cycleSec = paceSec * 2;
+            const totalCycles = Math.ceil(effectiveDuration / cycleSec);
+
+            for (let c = 0; c < totalCycles; c++) {
+                const inhaleStart = Math.floor(c * cycleSec * sampleRate);
+                const exhaleStart = Math.floor((c * cycleSec + paceSec) * sampleRate);
+
+                for (let i = 0; i < chimeSamples && (inhaleStart + i) < totalSamples; i++) {
+                    samples[inhaleStart + i] = Math.max(-32767, Math.min(32767, Math.floor(inhaleChime[i] * 32767)));
+                }
+                for (let i = 0; i < chimeSamples && (exhaleStart + i) < totalSamples; i++) {
+                    samples[exhaleStart + i] = Math.max(-32767, Math.min(32767, Math.floor(exhaleChime[i] * 32767)));
+                }
+            }
+
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        function prepareAudioTrack() {
+            if (state.currentBlobUrl) {
+                URL.revokeObjectURL(state.currentBlobUrl);
+                state.currentBlobUrl = null;
+            }
+            const blob = generateSessionWavBlob(state.paceSeconds, state.durationSeconds);
+            state.currentBlobUrl = URL.createObjectURL(blob);
+            dom.bgAudioPlayer.src = state.currentBlobUrl;
+            dom.bgAudioPlayer.loop = (state.durationSeconds === 0);
+            dom.bgAudioPlayer.muted = !state.soundEnabled;
+            dom.bgAudioPlayer.load();
+        }
+
+        function updateMediaSession() {
+            if ('mediaSession' in navigator) {
+                navigator.mediaSession.metadata = new MediaMetadata({
+                    title: `조식호흡 (${state.paceSeconds}초 리듬)`,
+                    artist: '세 · 심 · 장 · 균 호흡 가이드',
+                    album: '조식호흡 수련'
+                });
+                navigator.mediaSession.setActionHandler('play', () => {
+                    if (!state.isRunning) startSession();
+                });
+                navigator.mediaSession.setActionHandler('pause', () => {
+                    if (state.isRunning) pauseSession();
+                });
+            }
+        }
+
+        function renderVisualFrame(elapsedSec) {
+            const cycleSec = state.paceSeconds * 2;
+            const posInCycle = elapsedSec % cycleSec;
+            const isInhale = posInCycle < state.paceSeconds;
+            const phaseElapsed = isInhale ? posInCycle : (posInCycle - state.paceSeconds);
+            const phaseRemaining = Math.max(0.1, state.paceSeconds - phaseElapsed);
+
+            // Smooth cosine easing for organic expansion/contraction
+            const progress = Math.min(1, phaseElapsed / state.paceSeconds);
+            const eased = 0.5 - 0.5 * Math.cos(Math.PI * progress);
+            const scale = isInhale ? (1.0 + 0.42 * eased) : (1.42 - 0.42 * eased);
+
+            dom.breathOrb.style.transform = `scale(${scale.toFixed(4)})`;
+            dom.pulseRing.style.transform = `scale(${(scale * 1.12).toFixed(4)})`;
+            dom.pulseRing.style.opacity = isInhale ? (0.3 + 0.4 * eased).toFixed(2) : (0.7 - 0.4 * eased).toFixed(2);
+
+            dom.phaseLabel.textContent = isInhale ? '들이마시기' : '내쉬기';
+            dom.subCue.textContent = isInhale ? '가늘고 고르게 흡기' : '멈춤 없이 가늘게 호기';
+            dom.timerDisplay.textContent = phaseRemaining.toFixed(1);
+            dom.guidanceText.textContent = isInhale ? guidanceTips.inhale : guidanceTips.exhale;
+
+            applyPhaseTheme(isInhale ? 'inhale' : 'exhale');
+
+            const beatIdx = Math.min(state.paceSeconds - 1, Math.floor(phaseElapsed));
+            updateBeatDots(beatIdx, isInhale);
+            updateStatsDisplay();
+        }
+
+        function completeSession() {
+            state.isRunning = false;
+            state.isPaused = false;
+            if (state.rafId) cancelAnimationFrame(state.rafId);
+            dom.bgAudioPlayer.pause();
+
+            dom.breathOrb.style.transform = 'scale(1)';
+            dom.pulseRing.style.transform = 'scale(1)';
+            dom.pulseRing.style.opacity = '0.4';
+            dom.phaseLabel.textContent = '완료';
+            dom.timerDisplay.textContent = '0.0';
+            dom.subCue.textContent = '수련을 마쳤습니다';
+            dom.guidanceText.textContent = guidanceTips.complete;
+            dom.toggleBtn.textContent = '다시 시작';
+            applyPhaseTheme('ready');
+
+            if (state.durationSeconds > 0) {
+                const totalCycles = Math.floor(state.durationSeconds / (state.paceSeconds * 2));
+                dom.cycleCount.textContent = totalCycles;
+                dom.remainingTime.textContent = '00:00';
+            }
+        }
+
+        function animationLoop(now) {
+            if (!state.isRunning) return;
+
+            // Sync with native audio player currentTime when available for lock-screen accuracy
+            if (!dom.bgAudioPlayer.paused && !isNaN(dom.bgAudioPlayer.currentTime) && dom.bgAudioPlayer.currentTime > 0) {
+                state.elapsedMs = dom.bgAudioPlayer.currentTime * 1000;
+            } else {
+                const delta = now - state.lastFrameTime;
+                state.elapsedMs += delta;
+            }
+            state.lastFrameTime = now;
+
+            const elapsedSec = state.elapsedMs / 1000;
+
+            if (state.durationSeconds > 0 && elapsedSec >= state.durationSeconds) {
+                completeSession();
+                return;
+            }
+
+            renderVisualFrame(elapsedSec);
+            state.rafId = requestAnimationFrame(animationLoop);
+        }
+
+        function startSession() {
+            if (!state.isPaused) {
+                state.elapsedMs = 0;
+                prepareAudioTrack();
+            }
+
+            state.isRunning = true;
+            state.isPaused = false;
+            state.lastFrameTime = performance.now();
+
+            dom.toggleBtn.textContent = '일시정지';
+            dom.bgAudioPlayer.muted = !state.soundEnabled;
+
+            const playPromise = dom.bgAudioPlayer.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(() => {
+                    // Fallback if autoplay blocked
+                });
+            }
+
+            updateMediaSession();
+            state.rafId = requestAnimationFrame(animationLoop);
+        }
+
+        function pauseSession() {
+            state.isRunning = false;
+            state.isPaused = true;
+            if (state.rafId) cancelAnimationFrame(state.rafId);
+            dom.bgAudioPlayer.pause();
+
+            dom.toggleBtn.textContent = '계속하기';
+            dom.phaseLabel.textContent = '일시정지';
+            dom.subCue.textContent = '계속하려면 버튼을 누르세요';
+            dom.guidanceText.textContent = guidanceTips.paused;
+        }
+
+        function resetSession() {
+            state.isRunning = false;
+            state.isPaused = false;
+            state.elapsedMs = 0;
+            if (state.rafId) cancelAnimationFrame(state.rafId);
+
+            dom.bgAudioPlayer.pause();
+            dom.bgAudioPlayer.currentTime = 0;
+
+            dom.breathOrb.style.transform = 'scale(1)';
+            dom.pulseRing.style.transform = 'scale(1)';
+            dom.pulseRing.style.opacity = '0.5';
+            dom.phaseLabel.textContent = '준비';
+            dom.timerDisplay.textContent = state.paceSeconds.toFixed(1);
+            dom.subCue.textContent = '시작을 눌러주세요';
+            dom.guidanceText.textContent = guidanceTips.ready;
+            dom.toggleBtn.textContent = '시작하기';
+
+            applyPhaseTheme('ready');
+            renderBeatDots();
+            updateStatsDisplay();
+        }
+
+        // Event Listeners
+        dom.toggleBtn.addEventListener('click', () => {
+            if (state.isRunning) {
+                pauseSession();
+            } else {
+                startSession();
+            }
+        });
+
+        dom.resetBtn.addEventListener('click', () => {
+            resetSession();
+        });
+
+        dom.soundBtn.addEventListener('click', () => {
+            state.soundEnabled = !state.soundEnabled;
+            dom.bgAudioPlayer.muted = !state.soundEnabled;
+            dom.soundBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+            dom.soundIcon.textContent = state.soundEnabled ? '🔔' : '🔕';
+            dom.soundLabel.textContent = state.soundEnabled ? '소리 켜짐' : '소리 꺼짐';
+        });
+
+        dom.paceBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const newPace = Number(btn.dataset.pace);
+                if (newPace === state.paceSeconds) return;
+                state.paceSeconds = newPace;
+
+                dom.paceBtns.forEach(b => {
+                    b.className = Number(b.dataset.pace) === newPace
+                        ? 'pace-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-[#4A6B5D] text-white cursor-pointer'
+                        : 'pace-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-[#F2F1EC] text-[#5C6863] hover:bg-[#E6E4DD] cursor-pointer';
+                });
+
+                resetSession();
+            });
+        });
+
+        dom.durBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const newDur = Number(btn.dataset.duration);
+                if (newDur === state.durationSeconds) return;
+                state.durationSeconds = newDur;
+
+                dom.durBtns.forEach(b => {
+                    b.className = Number(b.dataset.duration) === newDur
+                        ? 'dur-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-[#4A6B5D] text-white cursor-pointer'
+                        : 'dur-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-[#F2F1EC] text-[#5C6863] hover:bg-[#E6E4DD] cursor-pointer';
+                });
+
+                resetSession();
+            });
+        });
+
+        dom.bgAudioPlayer.addEventListener('ended', () => {
+            if (state.isRunning && state.durationSeconds > 0) {
+                completeSession();
+            }
+        });
+
+        // Sync visual state immediately when returning from lock screen
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && state.isRunning) {
+                if (!isNaN(dom.bgAudioPlayer.currentTime)) {
+                    state.elapsedMs = dom.bgAudioPlayer.currentTime * 1000;
+                }
+                state.lastFrameTime = performance.now();
+                renderVisualFrame(state.elapsedMs / 1000);
+            }
+        });
+
+        // Initial Render
+        resetSession();
+    </script>
+</body>
+</html>
